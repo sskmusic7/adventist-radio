@@ -1,0 +1,30 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# HTTPS enforcement
+[[redirects]]
+  from = "http://*"
+  to = "https://:splat"
+  status = 301
+  force = true
+
+# Security headers for all pages (safe - won't block audio)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-XSS-Protection = "1; mode=block"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' https://arlembed.netlify.app https://*.netlify.app http://213.177.248.80:8002; connect-src 'self' https://arlembed.netlify.app https://*.netlify.app; frame-ancestors *"
+
+# CORS for radio stream (open for public radio)
+[[headers]]
+  for = "/radio/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Methods = "GET,HEAD,OPTIONS"
+    Access-Control-Allow-Headers = "Content-Type,Range"
+    Access-Control-Max-Age = "86400"

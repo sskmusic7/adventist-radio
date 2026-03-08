@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adventist Radio London - Embedded Player</title>
+  <style>
+    /* Reset and base styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: transparent;
+      overflow: hidden;
+    }
+    
+    /* Listen Now styled player */
+    .embedded-player {
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      max-width: 500px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #e0e0e0;
+    }
+    
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    
+    .text-content {
+      flex: 1;
+    }
+    
+    .player-title {
+      color: black;
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      font-family: Arial, sans-serif;
+    }
+    
+    .player-subtitle {
+      color: #0077cc;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      font-family: Arial, sans-serif;
+    }
+    
+    .main-play-button {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 4px solid #e74c3c;
+      background: #0077cc;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-left: 20px;
+    }
+    
+    .main-play-button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 8px 20px rgba(231, 76, 60, 0.4);
+    }
+    
+    .main-play-button:active {
+      transform: scale(0.95);
+    }
+    
+    .main-play-button.playing {
+      background: #27ae60;
+      border-color: #27ae60;
+    }
+    
+    .play-triangle {
+      width: 0;
+      height: 0;
+      border-left: 20px solid #e74c3c;
+      border-top: 12px solid transparent;
+      border-bottom: 12px solid transparent;
+      margin-left: 3px;
+      transition: all 0.3s ease;
+    }
+    
+    .main-play-button.playing .play-triangle {
+      border-left: 20px solid white;
+    }
+    
+    .pause-bars {
+      display: none;
+      width: 20px;
+      height: 20px;
+      justify-content: space-between;
+    }
+    
+    .pause-bars .bar {
+      width: 4px;
+      height: 100%;
+      background: white;
+      border-radius: 2px;
+    }
+    
+    .main-play-button.playing .play-triangle {
+      display: none;
+    }
+    
+    .main-play-button.playing .pause-bars {
+      display: flex;
+    }
+    
+    /* Compact controls below */
+    .controls-section {
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    
+    .playback-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .control-btn {
+      background: #0077cc;
+      border: none;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      min-width: 35px;
+    }
+    
+    .control-btn:hover {
+      background: #005fa3;
+      transform: scale(1.05);
+    }
+    
+    .control-btn:active {
+      transform: scale(0.95);
+    }
+    
+    .live-btn {
+      background: #e74c3c;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      animation: pulse-live 2s infinite;
+    }
+    
+    .live-btn:hover {
+      background: #c0392b;
+    }
+    
+    .live-btn.active {
+      background: #27ae60;
+      animation: none;
+    }
+    
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    
+    .progress-container {
+      background: #e0e0e0;
+      height: 6px;
+      border-radius: 3px;
+      margin: 15px 0;
+      position: relative;
+      cursor: pointer;
+      flex: 1;
+    }
+    
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #0077cc, #e74c3c);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.1s ease;
+    }
+    
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 15px 0;
+    }
+    
+    .led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #e74c3c;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulse 2s infinite;
+    }
+    
+    .led.playing {
+      background: #27ae60;
+      animation: pulse 1s infinite;
+    }
+    
+    .led.loading {
+      background: #f39c12;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .status-text {
+      color: #333;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    
+    .retry-btn {
+      background: #0077cc;
+      border: none;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      margin-left: 10px;
+    }
+    
+    .retry-btn:hover {
+      background: #005fa3;
+      transform: scale(1.05);
+    }
+    
+    .retry-btn:active {
+      transform: scale(0.95);
+    }
+    
+    .volume-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: white;
+      padding: 10px 15px;
+      border-radius: 20px;
+      border: 1px solid #e0e0e0;
+    }
+    
+    .volume-control label {
+      color: #333;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    
+    .volume-slider {
+      width: 80px;
+      height: 4px;
+      border-radius: 2px;
+      background: #e0e0e0;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0077cc;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    
+    .volume-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0077cc;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    
+    /* Hidden audio element */
+    .hidden-audio {
+      display: none;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 480px) {
+      .embedded-player {
+        padding: 20px;
+        max-width: 100%;
+      }
+      
+      .player-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 15px;
+      }
+      
+      .controls {
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .playback-controls {
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="embedded-player">
+    <div class="player-header">
+      <div class="text-content">
+        <div class="player-title">Listen Now</div>
+        <div class="player-subtitle">CLICK HERE TO TUNE IN!</div>
+      </div>
+      <button id="playBtn" class="main-play-button">
+        <div class="play-triangle"></div>
+        <div class="pause-bars">
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </button>
+    </div>
+    
+    <div class="controls-section">
+      <div class="controls">
+        <div class="playback-controls">
+          <button id="rewindBtn" class="control-btn" title="Rewind 10s">⏪</button>
+          <button id="liveBtn" class="control-btn live-btn" title="Go Live">LIVE</button>
+          <button id="forwardBtn" class="control-btn" title="Forward 10s">⏩</button>
+        </div>
+      </div>
+      
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      
+      <div class="status">
+        <span id="led" class="led"></span>
+        <span id="statusText" class="status-text">Ready to play</span>
+        <button id="retryBtn" class="retry-btn" style="display: none;">🔄 Retry</button>
+      </div>
+      
+      <div class="volume-control">
+        <label>🔊</label>
+        <input type="range" id="volume" class="volume-slider" min="0" max="1" step="0.01" value="1">
+      </div>
+    </div>
+    
+    <!-- Hidden audio element for actual playback -->
+    <audio id="audio" class="hidden-audio" crossorigin="anonymous" preload="none"></audio>
+  </div>
+
+  <script>
+    // Wait for DOM to load
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('Embedded player loaded');
+      
+      const audio = document.getElementById('audio');
+      const playBtn = document.getElementById('playBtn');
+      const volumeSlider = document.getElementById('volume');
+      const led = document.getElementById('led');
+      const statusText = document.getElementById('statusText');
+      const progressBar = document.getElementById('progressBar');
+      const progressContainer = document.getElementById('progressContainer');
+      const rewindBtn = document.getElementById('rewindBtn');
+      const forwardBtn = document.getElementById('forwardBtn');
+      const liveBtn = document.getElementById('liveBtn');
+      const retryBtn = document.getElementById('retryBtn');
+
+      if (!audio) {
+        console.error('Audio element not found!');
+        return;
+      }
+
+      // Set proxy stream URL - using the direct stream URL for better compatibility
+      const streamUrl = 'https://arlembed.netlify.app/radio/;stream.mp3';
+      console.log('Setting audio source to:', streamUrl);
+      
+      // Try to load the audio with error handling
+      audio.src = streamUrl;
+      
+      // Add a fallback method for cross-origin issues
+      function loadStreamWithFallback() {
+        // Method 1: Direct stream
+        audio.src = streamUrl;
+        
+        // Method 2: If that fails, try with different CORS settings
+        setTimeout(() => {
+          if (audio.error) {
+            console.log('Trying alternative CORS approach...');
+            audio.crossOrigin = 'use-credentials';
+            audio.src = streamUrl;
+          }
+        }, 2000);
+        
+        // Method 3: If still failing, try creating a new audio element
+        setTimeout(() => {
+          if (audio.error) {
+            console.log('Trying new audio element approach...');
+            const newAudio = new Audio();
+            newAudio.crossOrigin = 'anonymous';
+            newAudio.src = streamUrl;
+            
+            newAudio.addEventListener('canplay', () => {
+              console.log('New audio element loaded successfully');
+              audio.src = streamUrl;
+              statusText.textContent = 'Ready to play';
+              led.className = 'led';
+            });
+          }
+        }, 4000);
+      }
+      
+      // Load the stream with fallback methods
+      loadStreamWithFallback();
+      
+      // Test stream availability
+      function testStreamAvailability() {
+        console.log('Testing stream availability...');
+        fetch(streamUrl, { method: 'HEAD' })
+          .then(response => {
+            console.log('Stream test response:', response.status, response.statusText);
+            if (response.ok) {
+              console.log('Stream is accessible');
+              statusText.textContent = 'Stream connected';
+            } else {
+              console.log('Stream returned error status:', response.status);
+              statusText.textContent = 'Stream error: ' + response.status;
+            }
+          })
+          .catch(error => {
+            console.error('Stream test failed:', error);
+            statusText.textContent = 'Stream test failed';
+          });
+      }
+      
+      // Test stream after a short delay
+      setTimeout(testStreamAvailability, 1000);
+      
+      // Add error handling for unsupported formats
+      audio.addEventListener('error', (e) => {
+        console.error('Audio error:', e);
+        console.error('Audio error details:', audio.error);
+        
+        let errorMessage = 'Error loading stream';
+        if (audio.error) {
+          switch(audio.error.code) {
+            case 1:
+              errorMessage = 'Stream access denied';
+              break;
+            case 2:
+              errorMessage = 'Network error';
+              break;
+            case 3:
+              errorMessage = 'Stream format not supported';
+              break;
+            case 4:
+              errorMessage = 'Stream not found';
+              break;
+            default:
+              errorMessage = 'Stream error: ' + audio.error.message;
+          }
+        }
+        
+        statusText.textContent = errorMessage;
+        led.className = 'led';
+        retryBtn.style.display = 'block'; // Show retry button on error
+        
+        // Try alternative approach - create a new audio element
+        console.log('Attempting alternative stream loading...');
+        const alternativeAudio = new Audio();
+        alternativeAudio.crossOrigin = 'anonymous';
+        alternativeAudio.src = streamUrl;
+        
+        alternativeAudio.addEventListener('canplay', () => {
+          console.log('Alternative audio loaded successfully');
+          // Replace the original audio element
+          audio.src = streamUrl;
+          statusText.textContent = 'Ready to play';
+          led.className = 'led';
+          retryBtn.style.display = 'none'; // Hide retry button on success
+        });
+        
+        alternativeAudio.addEventListener('error', (e) => {
+          console.error('Alternative audio also failed:', e);
+          statusText.textContent = 'Stream unavailable - check connection';
+        });
+      });
+
+      // Add event listeners
+      audio.addEventListener('loadstart', () => {
+        console.log('Audio loading started');
+        statusText.textContent = 'Loading...';
+        led.className = 'led loading';
+        retryBtn.style.display = 'none'; // Hide retry button during loading
+      });
+
+      audio.addEventListener('canplay', () => {
+        console.log('Audio can play');
+        statusText.textContent = 'Ready to play';
+        led.className = 'led';
+        retryBtn.style.display = 'none'; // Hide retry button on success
+      });
+
+      audio.addEventListener('playing', () => {
+        console.log('Audio playing');
+        statusText.textContent = 'Playing';
+        led.className = 'led playing';
+        playBtn.classList.add('playing');
+      });
+
+      audio.addEventListener('pause', () => {
+        console.log('Audio paused');
+        statusText.textContent = 'Paused';
+        led.className = 'led';
+        playBtn.classList.remove('playing');
+      });
+
+      audio.addEventListener('timeupdate', () => {
+        if (audio.duration) {
+          const progress = (audio.currentTime / audio.duration) * 100;
+          progressBar.style.width = progress + '%';
+        }
+      });
+
+      // Play/Pause button handler
+      playBtn.addEventListener('click', () => {
+        console.log('Play/Pause button clicked');
+        
+        if (audio.paused) {
+          const playPromise = audio.play();
+          if (playPromise !== undefined) {
+            playPromise.then(() => {
+              console.log('Play successful');
+              statusText.textContent = 'Playing';
+              led.className = 'led playing';
+              playBtn.classList.add('playing');
+            }).catch(err => {
+              console.error('Play error:', err);
+              statusText.textContent = 'Play failed: ' + err.message;
+              led.className = 'led';
+            });
+          }
+        } else {
+          audio.pause();
+          statusText.textContent = 'Paused';
+          led.className = 'led';
+          playBtn.classList.remove('playing');
+        }
+      });
+
+      // Progress bar click handler
+      progressContainer.addEventListener('click', (e) => {
+        if (audio.duration) {
+          const rect = progressContainer.getBoundingClientRect();
+          const clickX = e.clientX - rect.left;
+          const width = rect.width;
+          const clickTime = (clickX / width) * audio.duration;
+          audio.currentTime = clickTime;
+        }
+      });
+
+      // Rewind button handler
+      rewindBtn.addEventListener('click', () => {
+        if (audio.currentTime) {
+          audio.currentTime = Math.max(0, audio.currentTime - 10);
+          console.log('Rewound 10 seconds');
+        }
+      });
+
+      // Forward button handler
+      forwardBtn.addEventListener('click', () => {
+        if (audio.duration && audio.currentTime) {
+          audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+          console.log('Forwarded 10 seconds');
+        }
+      });
+
+      // Live sync button handler
+      liveBtn.addEventListener('click', () => {
+        liveBtn.classList.toggle('active');
+        if (liveBtn.classList.contains('active')) {
+          statusText.textContent = 'Live mode active';
+          console.log('Live mode activated');
+        } else {
+          statusText.textContent = 'Playing';
+          console.log('Live mode deactivated');
+        }
+      });
+
+      // Retry button handler
+      retryBtn.addEventListener('click', () => {
+        console.log('Retry button clicked');
+        retryBtn.style.display = 'none'; // Hide retry button while retrying
+        loadStreamWithFallback(); // Call the fallback method to retry loading
+      });
+
+      // Volume handler
+      volumeSlider.addEventListener('input', () => {
+        audio.volume = volumeSlider.value;
+      });
+
+      console.log('Embedded player initialized successfully');
+    });
+  </script>
+</body>
+</html>

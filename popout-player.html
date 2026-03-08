@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radio Player - Popout</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #FFFFFF;
+      font-family: 'Avenir', 'Arial', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .popout-player {
+      background: #FFFFFF;
+      border: 2px solid #1e3a8a;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 8px 24px rgba(30, 58, 138, 0.15);
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+      position: relative;
+    }
+
+    .player-header {
+      margin-bottom: 30px;
+    }
+
+    .player-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #1e3a8a;
+      margin-bottom: 10px;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .player-subtitle {
+      font-size: 14px;
+      color: #475569;
+      margin-bottom: 20px;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .main-play-button {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      margin: 0 auto 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .main-play-button:hover {
+      transform: scale(1.05);
+    }
+
+    .play-button-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .transport-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .control-btn {
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      width: 45px;
+      height: 45px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.3);
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .control-btn:hover {
+      background: #1e40af;
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.4);
+    }
+
+    .play-pause-btn {
+      width: 55px;
+      height: 55px;
+      font-size: 20px;
+      background: #dc2626;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+    }
+
+    .play-pause-btn:hover {
+      background: #b91c1c;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+    }
+
+    .progress-section {
+      margin-bottom: 25px;
+    }
+
+    .time-display {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #475569;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .progress-container {
+      background: #e2e8f0;
+      height: 8px;
+      border-radius: 6px;
+      position: relative;
+      cursor: pointer;
+      overflow: visible;
+      user-select: none;
+    }
+
+    .progress-bar {
+      background: #1e3a8a;
+      height: 100%;
+      width: 0%;
+      border-radius: 6px;
+      transition: width 0.1s ease;
+      position: relative;
+    }
+
+    .buffer-bar {
+      background: rgba(30, 58, 138, 0.3);
+      height: 100%;
+      width: 0%;
+      border-radius: 6px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .progress-handle {
+      position: absolute;
+      top: 50%;
+      right: -8px;
+      width: 16px;
+      height: 16px;
+      background: #1e3a8a;
+      border-radius: 6px;
+      transform: translateY(-50%);
+      cursor: grab;
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .progress-handle:hover {
+      transform: translateY(-50%) scale(1.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .progress-handle:active {
+      cursor: grabbing;
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    .controls-section {
+      margin-bottom: 20px;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .volume-label {
+      font-size: 14px;
+      color: #475569;
+      min-width: 60px;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .volume-slider {
+      width: 150px;
+      height: 6px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: #1e3a8a;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.3);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: #1e3a8a;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.3);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .led {
+      width: 12px;
+      height: 12px;
+      border-radius: 6px;
+      background: #94a3b8;
+      transition: background-color 0.3s ease;
+    }
+
+    .led.playing {
+      background: #dc2626;
+      animation: pulse 2s infinite;
+    }
+
+    .led.paused {
+      background: #f59e0b;
+    }
+
+    .led.error {
+      background: #dc2626;
+    }
+
+    .status-text {
+      font-size: 14px;
+      color: #475569;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .retry-btn {
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background-color 0.3s ease;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .retry-btn:hover {
+      background: #1e40af;
+    }
+
+    .popout-info {
+      background: rgba(30, 58, 138, 0.1);
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .popout-info h3 {
+      font-size: 16px;
+      color: #1e3a8a;
+      margin-bottom: 10px;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .popout-info p {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.4;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.3s ease;
+      font-family: 'Avenir', 'Arial', sans-serif;
+    }
+
+    .close-btn:hover {
+      background: #1e40af;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .hidden-audio {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="popout-player">
+    <button class="close-btn" onclick="window.close()">×</button>
+    
+    <div class="player-header">
+      <div class="player-title">Radio Player</div>
+      <div class="player-subtitle">Now Playing</div>
+    </div>
+
+    <button id="playBtn" class="main-play-button">
+      <img src="images/PLAY BUTOTN.png" alt="Play" class="play-button-image">
+    </button>
+
+    <!-- Transport Controls -->
+    <div class="transport-controls">
+      <button id="rewindBtn" class="control-btn" title="Rewind 10s">⏪</button>
+      <button id="playPauseBtn" class="control-btn play-pause-btn" title="Play/Pause">▶</button>
+      <button id="forwardBtn" class="control-btn" title="Forward 10s">⏩</button>
+    </div>
+
+    <!-- Progress Bar with Scrubbing -->
+    <div class="progress-section">
+      <div class="time-display">
+        <span id="currentTime">--:--</span>
+        <span id="duration">--:--</span>
+      </div>
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-bar" id="progressBar"></div>
+        <div class="progress-handle" id="progressHandle"></div>
+        <div class="buffer-bar" id="bufferBar"></div>
+      </div>
+    </div>
+
+    <div class="controls-section">
+      <div class="volume-control">
+        <span class="volume-label">🔊 Volume:</span>
+        <input type="range" id="volume" class="volume-slider" min="0" max="100" value="100">
+      </div>
+    </div>
+
+    <div class="status">
+      <span id="led" class="led"></span>
+      <span id="statusText" class="status-text">Ready to play</span>
+      <button id="retryBtn" class="retry-btn" style="display: none;">🔄 Retry</button>
+    </div>
+
+    <div class="popout-info">
+      <h3>🎵 Popout Player</h3>
+      <p>This player stays open in a separate window. You can navigate to other pages while keeping the music playing!</p>
+    </div>
+
+    <audio id="audio" class="hidden-audio" crossorigin="anonymous" preload="none"></audio>
+  </div>
+
+  <script>
+    // Wait for DOM to load
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('Popout player loaded');
+      
+      const audio = document.getElementById('audio');
+      const playBtn = document.getElementById('playBtn');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const rewindBtn = document.getElementById('rewindBtn');
+      const forwardBtn = document.getElementById('forwardBtn');
+      const volumeSlider = document.getElementById('volume');
+      const led = document.getElementById('led');
+      const statusText = document.getElementById('statusText');
+      const retryBtn = document.getElementById('retryBtn');
+      const progressContainer = document.getElementById('progressContainer');
+      const progressBar = document.getElementById('progressBar');
+      const progressHandle = document.getElementById('progressHandle');
+      const bufferBar = document.getElementById('bufferBar');
+      const currentTimeDisplay = document.getElementById('currentTime');
+      const durationDisplay = document.getElementById('duration');
+
+      if (!audio) {
+        console.error('Audio element not found!');
+        return;
+      }
+
+            // Set proxy stream URL - using the direct stream URL for better compatibility
+      const streamUrl = '/radio/arl.mp3';
+      console.log('Setting audio source to:', streamUrl);
+      
+      // Try to load the audio with error handling
+      audio.src = streamUrl;
+      
+      // Add a fallback method for cross-origin issues
+      function loadStreamWithFallback() {
+        // Method 1: Direct stream
+        audio.src = streamUrl;
+        
+        // Method 2: If that fails, try with different CORS settings
+        setTimeout(() => {
+          if (audio.error) {
+            console.log('Trying alternative CORS approach...');
+            audio.crossOrigin = 'use-credentials';
+            audio.src = streamUrl;
+          }
+        }, 2000);
+        
+        // Method 3: If still failing, try creating a new audio element
+        setTimeout(() => {
+          if (audio.error) {
+            console.log('Trying new audio element approach...');
+            const newAudio = new Audio();
+            newAudio.crossOrigin = 'anonymous';
+            newAudio.src = streamUrl;
+            
+            newAudio.addEventListener('canplay', () => {
+              console.log('New audio element loaded successfully');
+              audio.src = streamUrl;
+              statusText.textContent = 'Ready to play';
+              led.className = 'led';
+            });
+          }
+        }, 4000);
+      }
+      
+      // Load the stream with fallback methods
+      loadStreamWithFallback();
+
+      // Transport control event listeners
+      playPauseBtn.addEventListener('click', function() {
+        console.log('Play/Pause button clicked');
+        
+        if (audio.paused) {
+          audio.play().then(() => {
+            console.log('Audio started playing');
+            statusText.textContent = 'Playing';
+            led.className = 'led playing';
+            playBtn.style.opacity = '0.7';
+            playPauseBtn.textContent = '⏸';
+          }).catch(error => {
+            console.error('Play error:', error);
+            statusText.textContent = 'Play failed';
+            led.className = 'led error';
+            retryBtn.style.display = 'inline-block';
+          });
+        } else {
+          audio.pause();
+          console.log('Audio paused');
+          statusText.textContent = 'Paused';
+          led.className = 'led paused';
+          playBtn.style.opacity = '1';
+          playPauseBtn.textContent = '▶';
+        }
+      });
+
+      // Rewind 10 seconds
+      rewindBtn.addEventListener('click', function() {
+        if (audio.buffered.length > 0) {
+          const currentTime = audio.currentTime;
+          const bufferedStart = audio.buffered.start(0);
+          const newTime = Math.max(bufferedStart, currentTime - 10);
+          audio.currentTime = newTime;
+          console.log('Rewound 10 seconds to:', newTime, 'from buffered range:', bufferedStart, 'to', audio.buffered.end(0));
+        } else {
+          console.log('No buffered content available for rewinding');
+        }
+      });
+
+      // Forward 10 seconds
+      forwardBtn.addEventListener('click', function() {
+        if (audio.buffered.length > 0) {
+          const currentTime = audio.currentTime;
+          const bufferedEnd = audio.buffered.end(audio.buffered.length - 1);
+          const newTime = Math.min(bufferedEnd, currentTime + 10);
+          audio.currentTime = newTime;
+          console.log('Forwarded 10 seconds to:', newTime, 'from buffered range:', audio.buffered.start(0), 'to', bufferedEnd);
+        } else {
+          console.log('No buffered content available for forwarding');
+        }
+      });
+
+
+
+      // Play button click handler (main play button)
+      playBtn.addEventListener('click', function() {
+        console.log('Main play button clicked');
+        playPauseBtn.click(); // Trigger the play/pause functionality
+      });
+
+      // Volume control
+      volumeSlider.addEventListener('input', function() {
+        const volume = this.value / 100;
+        audio.volume = volume;
+        console.log('Volume set to:', volume);
+      });
+
+      // Progress bar scrubbing
+      let isDragging = false;
+
+      // Auto-reconnect configuration
+      let reconnectAttempts = 0;
+      const maxReconnectAttempts = 10;
+      const reconnectDelay = 3000;
+      let reconnectTimer = null;
+      let waitingTimer = null;
+      let lastPlaybackTime = 0;
+
+      function attemptReconnect() {
+        if (reconnectAttempts >= maxReconnectAttempts) {
+          console.log('Max reconnect attempts reached');
+          statusText.textContent = 'Connection lost - click retry';
+          retryBtn.style.display = 'inline-block';
+          return;
+        }
+        
+        reconnectAttempts++;
+        console.log('Auto-reconnecting... attempt ' + reconnectAttempts);
+        statusText.textContent = 'Reconnecting... (' + reconnectAttempts + ')';
+        led.className = 'led';
+        
+        const wasPlaying = !audio.paused;
+        audio.src = streamUrl;
+        audio.load();
+        
+        if (wasPlaying) {
+          audio.play().then(() => {
+            console.log('Reconnected successfully');
+            reconnectAttempts = 0;
+            statusText.textContent = 'Playing';
+            led.className = 'led playing';
+            playPauseBtn.textContent = '⏸';
+          }).catch(err => {
+            console.error('Reconnect play failed:', err);
+            reconnectTimer = setTimeout(attemptReconnect, reconnectDelay);
+          });
+        }
+      }
+
+      // Stall detection
+      audio.addEventListener('stalled', () => {
+        console.log('Audio stalled - attempting reconnect');
+        if (!audio.paused) {
+          reconnectTimer = setTimeout(attemptReconnect, reconnectDelay);
+        }
+      });
+
+      // Buffer timeout detection
+      audio.addEventListener('waiting', () => {
+        console.log('Audio buffering...');
+        statusText.textContent = 'Buffering...';
+        led.className = 'led';
+        
+        if (waitingTimer) clearTimeout(waitingTimer);
+        waitingTimer = setTimeout(() => {
+          if (!audio.paused) {
+            console.log('Buffering timeout, reconnecting');
+            attemptReconnect();
+          }
+        }, 15000);
+      });
+
+      // Heartbeat check every 5 minutes
+      setInterval(() => {
+        if (!audio.paused && audio.currentTime > 0) {
+          if (audio.currentTime === lastPlaybackTime) {
+            console.log('Heartbeat: playback stalled, reconnecting');
+            attemptReconnect();
+          }
+          lastPlaybackTime = audio.currentTime;
+        }
+      }, 300000);
+      
+      // Click to seek
+      progressContainer.addEventListener('click', function(e) {
+        if (!isDragging) {
+          updateProgressFromMouse(e);
+        }
+      });
+
+      progressContainer.addEventListener('mousedown', function(e) {
+        e.preventDefault();
+        isDragging = true;
+        updateProgressFromMouse(e);
+        console.log('Mouse down on progress bar, dragging started');
+      });
+
+      document.addEventListener('mousemove', function(e) {
+        if (isDragging) {
+          e.preventDefault();
+          updateProgressFromMouse(e);
+        }
+      });
+
+      document.addEventListener('mouseup', function() {
+        if (isDragging) {
+          isDragging = false;
+          console.log('Mouse up, dragging stopped');
+        }
+      });
+
+      function updateProgressFromMouse(e) {
+        if (audio.buffered.length === 0) {
+          console.log('Cannot seek - no buffered content available');
+          return;
+        }
+        
+        const rect = progressContainer.getBoundingClientRect();
+        const clickX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+        const percentage = clickX / rect.width;
+        
+        // Use buffered range instead of duration
+        const bufferedStart = audio.buffered.start(0);
+        const bufferedEnd = audio.buffered.end(audio.buffered.length - 1);
+        const bufferedDuration = bufferedEnd - bufferedStart;
+        
+        const newTime = bufferedStart + (percentage * bufferedDuration);
+        audio.currentTime = newTime;
+        console.log('Scrubbed to:', newTime, 'seconds, buffered range:', bufferedStart, 'to', bufferedEnd);
+      }
+
+      // Update progress bar and time display
+      audio.addEventListener('timeupdate', function() {
+        if (audio.buffered.length > 0) {
+          const bufferedStart = audio.buffered.start(0);
+          const bufferedEnd = audio.buffered.end(audio.buffered.length - 1);
+          const bufferedDuration = bufferedEnd - bufferedStart;
+          
+          // Calculate progress within buffered range
+          const progress = ((audio.currentTime - bufferedStart) / bufferedDuration) * 100;
+          progressBar.style.width = Math.max(0, Math.min(100, progress)) + '%';
+          progressHandle.style.left = Math.max(0, Math.min(100, progress)) + '%';
+          
+          // Update time displays
+          currentTimeDisplay.textContent = formatTime(audio.currentTime);
+          durationDisplay.textContent = formatTime(bufferedDuration) + ' buffered';
+        } else {
+          // No buffered content - show live
+          currentTimeDisplay.textContent = formatTime(audio.currentTime);
+          durationDisplay.textContent = 'LIVE';
+          progressBar.style.width = '0%';
+          progressHandle.style.left = '0%';
+        }
+      });
+
+      // Update buffer bar
+      audio.addEventListener('progress', function() {
+        if (audio.buffered.length > 0) {
+          const bufferedStart = audio.buffered.start(0);
+          const bufferedEnd = audio.buffered.end(audio.buffered.length - 1);
+          const bufferedDuration = bufferedEnd - bufferedStart;
+          
+          // For live streams, show buffer relative to current time
+          if (audio.duration && isFinite(audio.duration)) {
+            const bufferPercentage = (bufferedEnd / audio.duration) * 100;
+            bufferBar.style.width = bufferPercentage + '%';
+          } else {
+            // For live streams, show buffer relative to buffered duration
+            const bufferPercentage = (bufferedDuration / (bufferedDuration + 30)) * 100; // Assume 30s buffer
+            bufferBar.style.width = bufferPercentage + '%';
+          }
+          
+          console.log('Buffer updated:', bufferedStart, 'to', bufferedEnd, 'duration:', bufferedDuration);
+        }
+      });
+
+      // Format time helper function
+      function formatTime(seconds) {
+        if (!isFinite(seconds)) return '--:--';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return mins.toString().padStart(2, '0') + ':' + secs.toString().padStart(2, '0');
+      }
+
+      // Audio event listeners
+      audio.addEventListener('loadstart', () => {
+        console.log('Audio loading started');
+        statusText.textContent = 'Loading...';
+        led.className = 'led';
+      });
+
+      audio.addEventListener('loadmetadata', () => {
+        console.log('Audio metadata loaded, duration:', audio.duration);
+      });
+
+      audio.addEventListener('loadeddata', () => {
+        console.log('Audio data loaded, ready to play');
+      });
+
+      audio.addEventListener('canplay', () => {
+        console.log('Audio can play');
+        statusText.textContent = 'Ready to play';
+        led.className = 'led';
+        retryBtn.style.display = 'none';
+      });
+
+      audio.addEventListener('playing', () => {
+        console.log('Audio playing');
+        statusText.textContent = 'Playing';
+        led.className = 'led playing';
+        playPauseBtn.textContent = '⏸';
+        
+        // Clear reconnect timers
+        if (waitingTimer) { clearTimeout(waitingTimer); waitingTimer = null; }
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        reconnectAttempts = 0;
+      });
+
+      audio.addEventListener('pause', () => {
+        console.log('Audio paused');
+        statusText.textContent = 'Paused';
+        led.className = 'led paused';
+        playPauseBtn.textContent = '▶';
+      });
+
+      audio.addEventListener('error', (e) => {
+        console.error('Audio error:', e);
+        console.error('Audio error details:', audio.error);
+        statusText.textContent = 'Error loading stream';
+        led.className = 'led error';
+        retryBtn.style.display = 'inline-block';
+      });
+
+      // Retry button
+      retryBtn.addEventListener('click', function() {
+        console.log('Retry clicked');
+        loadStreamWithFallback();
+        retryBtn.style.display = 'none';
+      });
+
+      // Set initial volume
+      audio.volume = volumeSlider.value / 100;
+
+      // Focus the window when it opens
+      window.focus();
+    });
+  </script>
+</body>
+</html>
+
