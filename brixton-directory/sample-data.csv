@@ -1,0 +1,6 @@
+id,name,category,primarySkill,secondarySkills,phone,email,availability
+1,Marcus Johnson,Trades,Carpentry,"Furniture repair, basic plumbing",07700 900123,marcus@example.com,Evenings & Weekends
+2,Sarah Williams,Professional,Legal Services,"Contract review, immigration advice",07700 900456,sarah.w@example.com,By appointment
+3,David Osei,Professional,Finance & Tax,"Self-assessment, budgeting",07700 900789,david.o@example.com,Sundays after service
+4,Chloe Smith,Creative,Graphic Design,"Event flyers, video editing",07700 900321,chloe.designs@example.com,Flexible remote
+5,Michael Thomas,Trades,Electrician,"PAT testing, rewiring",07700 900654,mike.t@example.com,Emergencies only

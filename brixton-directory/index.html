@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brixton SDA - Skills Directory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <header class="bg-blue-900 text-white p-6 shadow-md">
+        <div class="max-w-4xl mx-auto flex justify-between items-center flex-wrap gap-4">
+            <div>
+                <h1 class="text-2xl font-bold">Brixton SDA Skills Directory</h1>
+                <p class="text-blue-200 text-sm mt-1">Connect, support, and build together.</p>
+            </div>
+            <a id="addProfileLink" href="#" target="_blank" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-medium transition">
+                + Add My Profile
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-6 mt-6">
+
+        <div class="mb-8 space-y-4">
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search for a skill (e.g., 'Carpentry', 'Finance') or name..."
+                class="w-full p-4 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-900 focus:outline-none text-lg"
+            >
+            <div class="flex gap-2 flex-wrap" id="categoryFilters">
+                <button class="filter-btn bg-blue-900 text-white px-3 py-1 rounded-full text-sm" data-category="All">All</button>
+                <button class="filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-full text-sm" data-category="Trades">Trades</button>
+                <button class="filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-full text-sm" data-category="Professional">Professional</button>
+                <button class="filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-full text-sm" data-category="Creative">Creative</button>
+                <button class="filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-full text-sm" data-category="Other">Other</button>
+            </div>
+        </div>
+
+        <div id="directoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </main>
+
+    <footer class="max-w-4xl mx-auto p-6 text-center text-sm text-gray-400">
+        Brixton SDA Church &middot; Members-only directory
+    </footer>
+
+    <script>
+        let members = [];
+
+        // Paste the Google Apps Script Web App URL here (see google-apps-script.js)
+        const API_URL = "YOUR_GOOGLE_WEB_APP_URL_HERE";
+
+        // Paste the "Add Member" Google Form URL here
+        const FORM_URL = "YOUR_GOOGLE_FORM_URL_HERE";
+
+        const grid = document.getElementById('directoryGrid');
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        document.getElementById('addProfileLink').href = FORM_URL;
+
+        function renderDirectory(data) {
+            grid.innerHTML = '';
+            if (data.length === 0) {
+                grid.innerHTML = '<p class="text-gray-500 col-span-full text-center py-8">No members found matching that skill.</p>';
+                return;
+            }
+
+            data.forEach(member => {
+                const card = `
+                    <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <h2 class="text-lg font-bold text-gray-900">${member.name}</h2>
+                            <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2 py-1 rounded">${member.category || 'N/A'}</span>
+                        </div>
+                        <p class="text-blue-600 font-medium mb-1">${member.primarySkill || ''}</p>
+                        <p class="text-gray-600 text-sm mb-4">Also helps with: ${member.secondarySkills || ''}</p>
+                        <hr class="border-gray-100 mb-4">
+                        <div class="text-sm text-gray-700 space-y-1">
+                            <p>📞 <a href="tel:${member.phone}" class="hover:text-blue-600">${member.phone || ''}</a></p>
+                            <p>✉️ <a href="mailto:${member.email}" class="hover:text-blue-600">${member.email || ''}</a></p>
+                            <p class="text-gray-500 italic mt-2">🕒 ${member.availability || ''}</p>
+                        </div>
+                    </div>
+                `;
+                grid.insertAdjacentHTML('beforeend', card);
+            });
+        }
+
+        function filterData() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const activeCategory = document.querySelector('.filter-btn.bg-blue-900').dataset.category;
+
+            const filtered = members.filter(member => {
+                const searchStr = `${member.name} ${member.primarySkill} ${member.secondarySkills}`.toLowerCase();
+                const matchesSearch = searchStr.includes(searchTerm);
+                const matchesCategory = activeCategory === 'All' || member.category === activeCategory;
+                return matchesSearch && matchesCategory;
+            });
+
+            renderDirectory(filtered);
+        }
+
+        async function loadDirectory() {
+            if (API_URL === "YOUR_GOOGLE_WEB_APP_URL_HERE") {
+                grid.innerHTML = '<p class="text-orange-600 col-span-full text-center py-8 font-bold">Set API_URL in index.html to your Google Apps Script Web App URL to load live data.</p>';
+                return;
+            }
+            grid.innerHTML = '<p class="text-blue-900 col-span-full text-center py-8 font-bold animate-pulse">Loading church directory...</p>';
+            try {
+                const response = await fetch(API_URL);
+                members = await response.json();
+                renderDirectory(members);
+            } catch (error) {
+                grid.innerHTML = '<p class="text-red-600 col-span-full text-center py-8">Failed to load directory. Check the API_URL.</p>';
+            }
+        }
+
+        searchInput.addEventListener('input', filterData);
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                filterBtns.forEach(b => {
+                    b.classList.remove('bg-blue-900', 'text-white');
+                    b.classList.add('bg-gray-200', 'text-gray-800');
+                });
+                e.target.classList.remove('bg-gray-200', 'text-gray-800');
+                e.target.classList.add('bg-blue-900', 'text-white');
+                filterData();
+            });
+        });
+
+        loadDirectory();
+    </script>
+</body>
+</html>
